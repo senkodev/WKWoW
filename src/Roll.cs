@@ -154,7 +154,7 @@ namespace WheelOfWuck
         public bool MatchesSave(M_Gamemode mode)
         {
             var save = StatManager.saveData;
-            var saved = save.GetGameMode(mode.gamemodeName)?.activeSettings ?? new List<string>();
+            var saved = save.GetActiveSettingsAsStringList(mode.gamemodeName);
             var mine = activeSettings;
             if (Utils.Same(mode.gamemodeName, "Chimney") && !Utils.Same(gamemode, "Chimney")) mine = chimneySettings;
             if (!new HashSet<string>(saved).SetEquals(mine)) return false;

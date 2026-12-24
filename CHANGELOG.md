@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0
+
+- Updated the mod to be compatible with the latest game version
+
 ## 1.3.0
 
 - Updated the mod for the Core update

@@ -24,13 +24,13 @@ namespace WheelOfWuck
             }
             else
             {
-                roll.beforeSettings = new List<string>(save.GetGameMode(modeName).activeSettings);
+                roll.beforeSettings = save.GetActiveSettingsAsStringList(modeName);
                 roll.beforeTrinkets = new List<string>(save.GetGamemodeTrinkets(mode.GetGamemodeName()));
             }
 
             foreach (string id in WheelSet.Current.clearSettings)
             {
-                save.SetSetting(modeName, id, false);
+                SetSetting(save, modeName, id, false);
             }
 
             foreach (var wanted in roll.settings)
@@ -44,13 +44,13 @@ namespace WheelOfWuck
                 if (wanted.Value && !SettingUnlocked(setting))
                 {
                     notes.Add($"{setting.title} is still locked");
-                    save.SetSetting(modeName, setting.id, false);
+                    SetSetting(save, modeName, setting.id, false);
                     continue;
                 }
-                save.SetSetting(modeName, setting.id, wanted.Value);
+                SetSetting(save, modeName, setting.id, wanted.Value);
                 if (wanted.Value)
                 {
-                    foreach (string other in setting.exclusiveSettings) save.SetSetting(modeName, other, false);
+                    foreach (string other in setting.exclusiveSettings) SetSetting(save, modeName, other, false);
                 }
             }
 
@@ -87,7 +87,7 @@ namespace WheelOfWuck
             save.SetGamemodeTrinkets(mode.GetGamemodeName(), chosen);
 
             roll.gamemode = modeName;
-            roll.activeSettings = new List<string>(save.GetGameMode(modeName).activeSettings);
+            roll.activeSettings = save.GetActiveSettingsAsStringList(modeName);
             roll.activeTrinkets = chosen;
             roll.chimneySettings = new List<string>();
             if (roll.route.Contains("chimney"))
@@ -101,7 +101,7 @@ namespace WheelOfWuck
                     save.SetupGamemode(chimneyName);
                     if (previous == null || previous.beforeChimneyTrinkets == null || !previous.route.Contains("chimney") || !previous.MatchesSave(chimney))
                     {
-                        roll.beforeChimneySettings = new List<string>(save.GetGameMode(chimneyName).activeSettings);
+                        roll.beforeChimneySettings = save.GetActiveSettingsAsStringList(chimneyName);
                         roll.beforeChimneyTrinkets = new List<string>(save.GetGamemodeTrinkets(chimney.GetGamemodeName()));
                     }
                     else
@@ -109,16 +109,16 @@ namespace WheelOfWuck
                         roll.beforeChimneySettings = previous.beforeChimneySettings;
                         roll.beforeChimneyTrinkets = previous.beforeChimneyTrinkets;
                     }
-                    foreach (string id in WheelSet.Current.clearSettings) save.SetSetting(chimneyName, id, false);
+                    foreach (string id in WheelSet.Current.clearSettings) SetSetting(save, chimneyName, id, false);
                     foreach (var wanted in roll.settings)
                     {
                         GamemodeSetting setting = FindSetting(chimney, wanted.Key);
                         if (setting == null) continue;
                         if (wanted.Value && !SettingUnlocked(setting)) continue;
-                        save.SetSetting(chimneyName, setting.id, wanted.Value);
+                        SetSetting(save, chimneyName, setting.id, wanted.Value);
                     }
                     save.SetGamemodeTrinkets(chimney.GetGamemodeName(), new List<string>(chosen));
-                    roll.chimneySettings = new List<string>(save.GetGameMode(chimneyName).activeSettings);
+                    roll.chimneySettings = save.GetActiveSettingsAsStringList(chimneyName);
                 }
             }
             didRevert = true;
@@ -149,7 +149,7 @@ namespace WheelOfWuck
             StatManager.SaveData save = StatManager.saveData;
             foreach (GamemodeSetting setting in mode.gamemodeSettings)
             {
-                save.SetSetting(mode.gamemodeName, setting.id, roll.beforeSettings.Contains(setting.id));
+                SetSetting(save, mode.gamemodeName, setting.id, roll.beforeSettings.Contains(setting.id));
             }
             save.SetGamemodeTrinkets(mode.GetGamemodeName(), new List<string>(roll.beforeTrinkets));
             M_Gamemode chimney = roll.route.Contains("chimney") && roll.beforeChimneyTrinkets != null ? FindGamemode("Chimney") : null;
@@ -157,13 +157,19 @@ namespace WheelOfWuck
             {
                 foreach (GamemodeSetting setting in chimney.gamemodeSettings)
                 {
-                    save.SetSetting(chimney.gamemodeName, setting.id, roll.beforeChimneySettings.Contains(setting.id));
+                    SetSetting(save, chimney.gamemodeName, setting.id, roll.beforeChimneySettings.Contains(setting.id));
                 }
                 save.SetGamemodeTrinkets(chimney.GetGamemodeName(), new List<string>(roll.beforeChimneyTrinkets));
             }
             RefreshMenus(mode);
             StatManager.instance.SaveStats();
             Plugin.Logger.LogInfo("put the menu back the way it was before the wheel, the last roll is still on the wheel");
+        }
+
+        static void SetSetting(StatManager.SaveData save, string modeName, string id, bool state)
+        {
+            save.TryGetGamemodeSettingSaveData(modeName, id, out _);
+            save.SetSetting(modeName, id, state);
         }
 
         static void RefreshMenus(M_Gamemode mode)
